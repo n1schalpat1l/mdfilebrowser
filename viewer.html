@@ -14,7 +14,6 @@
       <p>Pick a folder to browse its Markdown files.</p>
       <button id="browse-btn" class="browse-btn">Browse Files</button>
       <p id="start-error" class="start-error" hidden></p>
-      <input id="dir-input" type="file" webkitdirectory multiple hidden>
       <div class="start-theme">
         <button id="theme-toggle-start" class="icon-btn" title="Toggle dark mode">Dark mode</button>
       </div>
@@ -33,11 +32,24 @@
       </div>
       <ul id="file-tree" class="file-tree"></ul>
     </aside>
-    <main class="reader">
-      <div id="reader-content" class="reader-content markdown-body">
-        <p class="placeholder">Select a file from the left to read it.</p>
+    <section class="center">
+      <div class="reader-toolbar">
+        <button id="edit-toggle" class="tool-btn" disabled>Edit</button>
+        <button id="reload-btn" class="tool-btn" disabled>Reload</button>
+        <button id="save-btn" class="tool-btn" hidden disabled>Save</button>
+        <span id="save-status" class="save-status"></span>
       </div>
-    </main>
+      <div class="stack">
+        <main class="reader">
+          <div id="reader-content" class="reader-content markdown-body">
+            <p class="placeholder">Select a file from the left to read it.</p>
+          </div>
+        </main>
+        <div id="editor-pane" class="editor-pane" hidden>
+          <textarea id="editor" class="editor" spellcheck="false" placeholder="Markdown source…"></textarea>
+        </div>
+      </div>
+    </section>
     <nav id="toc" class="toc">
       <div class="toc-title">On this page</div>
       <ul id="toc-list" class="toc-list"></ul>

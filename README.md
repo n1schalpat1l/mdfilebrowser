@@ -5,8 +5,11 @@ Chrome extension to browse and view local Markdown files from a folder on your M
 ## Features
 
 - Pick a folder, browse all `.md` files in a sidebar tree (nested folders supported).
-- GitHub-flavored Markdown rendering (tables, task lists, fenced code).
-- Syntax-highlighted code blocks.
+- Filter files with the sidebar search box.
+- GitHub-flavored Markdown rendering (tables, task lists, fenced code) + syntax-highlighted code.
+- Clickable table of contents (h1-h3) for the open file.
+- Light / dark mode (follows system, toggle persisted).
+- **Edit mode**: split view (preview above, source below), live preview, **save back to the file**, reload from disk.
 - Rendered HTML sanitized with DOMPurify.
 - Fully offline — no network calls, libraries vendored in `lib/`.
 
@@ -19,13 +22,13 @@ Chrome extension to browse and view local Markdown files from a folder on your M
 
 ## Usage
 
-1. Click **Browse Files** and pick a folder.
-2. Click any file in the sidebar to read it. Use **Change** to pick another folder.
+1. Click **Browse Files** and pick a folder. Chrome will ask to allow access (read + edit).
+2. Click any file in the sidebar to read it. Use the search box to filter, **Change** to pick another folder.
+3. Click **Edit** to open the source pane. Type to see live preview. **Save** (or Cmd+S) writes to the file; **Reload** re-reads it from disk.
 
 ## Notes
 
-- Folder access uses a `webkitdirectory` file input (the native folder picker). Read-only.
-- No editing, search, or themes.
+- Folder access uses the File System Access API (`showDirectoryPicker`) with read-write, so edits save to the original files. Chromium browsers only (Chrome, Edge, Brave).
 
 ## Structure
 

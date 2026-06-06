@@ -6,7 +6,6 @@ const els = {
   start: document.getElementById("start"),
   startError: document.getElementById("start-error"),
   browseBtn: document.getElementById("browse-btn"),
-  dirInput: document.getElementById("dir-input"),
   app: document.getElementById("app"),
   folderName: document.getElementById("folder-name"),
   changeFolder: document.getElementById("change-folder"),
@@ -15,9 +14,18 @@ const els = {
   content: document.getElementById("reader-content"),
   reader: document.querySelector(".reader"),
   tocList: document.getElementById("toc-list"),
+  editToggle: document.getElementById("edit-toggle"),
+  reloadBtn: document.getElementById("reload-btn"),
+  saveBtn: document.getElementById("save-btn"),
+  saveStatus: document.getElementById("save-status"),
+  editorPane: document.getElementById("editor-pane"),
+  editor: document.getElementById("editor"),
 };
 
 let activeFileEl = null;
+let currentFile = null; // { name, handle }
+let editing = false;
+let dirty = false;
 
 marked.setOptions({ gfm: true, breaks: false });
 
@@ -57,65 +65,49 @@ function toggleTheme() {
   document.getElementById("theme-toggle-start").addEventListener("click", toggleTheme);
 })();
 
-els.browseBtn.addEventListener("click", () => els.dirInput.click());
-els.changeFolder.addEventListener("click", () => els.dirInput.click());
+els.browseBtn.addEventListener("click", pickFolder);
+els.changeFolder.addEventListener("click", pickFolder);
 els.search.addEventListener("input", () => filterTree(els.search.value.trim().toLowerCase()));
-els.dirInput.addEventListener("change", () => {
-  const files = [...els.dirInput.files];
-  els.dirInput.value = ""; // allow re-picking the same folder
-  console.log("[MDFB] change fired, files:", files.length,
-    "sample path:", files[0] && files[0].webkitRelativePath,
-    "sample name:", files[0] && files[0].name);
-  if (files.length === 0) {
-    showStartError("Picker returned no files. On macOS pick a folder and click Upload.");
+
+async function pickFolder() {
+  if (!window.showDirectoryPicker) {
+    showStartError("This browser does not support direct folder access. Use Chrome, Edge, or Brave.");
+    return;
+  }
+  let dirHandle;
+  try {
+    dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+  } catch (err) {
+    if (err && err.name === "AbortError") return; // user cancelled
+    console.error("[MDFB] picker failed", err);
+    showStartError("Could not open folder: " + err.message);
     return;
   }
   try {
-    handleFiles(files);
+    const tree = await walkDir(dirHandle);
+    renderTree(tree, dirHandle.name);
   } catch (err) {
-    console.error("[MDFB] failed to build tree", err);
+    console.error("[MDFB] failed to read folder", err);
     showStartError("Could not read folder: " + err.message);
   }
-});
-
-function handleFiles(files) {
-  const mdFiles = files.filter((f) => MD_EXT.test(f.name));
-  console.log("[MDFB] markdown files matched:", mdFiles.length,
-    mdFiles.slice(0, 5).map((f) => f.webkitRelativePath || f.name));
-  const firstPath = files[0].webkitRelativePath || "";
-  const rootName = firstPath.split("/")[0] || "Folder";
-  const tree = buildTree(mdFiles);
-  renderTree(tree, rootName);
 }
 
-// Build a nested {dirs, files} tree from flat webkitRelativePath strings.
-// Paths look like "Root/sub/file.md"; first segment (root) is dropped.
-function buildTree(mdFiles) {
-  const root = { kind: "dir", name: "", dirs: new Map(), files: [] };
-
-  for (const file of mdFiles) {
-    const rel = file.webkitRelativePath || file.name;
-    const parts = rel.split("/").slice(1); // drop root segment
-    const fileName = parts.pop() || file.name;
-    let node = root;
-    for (const seg of parts) {
-      if (!node.dirs.has(seg)) {
-        node.dirs.set(seg, { kind: "dir", name: seg, dirs: new Map(), files: [] });
-      }
-      node = node.dirs.get(seg);
+// Recursively collect dirs + .md files, storing file handles for read/write.
+async function walkDir(dirHandle) {
+  const dirs = [];
+  const files = [];
+  for await (const entry of dirHandle.values()) {
+    if (entry.kind === "directory") {
+      const sub = await walkDir(entry);
+      if (sub.children.length > 0) dirs.push(sub);
+    } else if (entry.kind === "file" && MD_EXT.test(entry.name)) {
+      files.push({ kind: "file", name: entry.name, handle: entry });
     }
-    node.files.push({ kind: "file", name: fileName, file });
   }
-
-  return normalize(root);
-}
-
-// Convert Maps to sorted arrays: dirs first (alpha), then files (alpha).
-function normalize(node) {
-  const sortByName = (a, b) => a.name.localeCompare(b.name);
-  const dirs = [...node.dirs.values()].map(normalize).sort(sortByName);
-  const files = node.files.sort(sortByName);
-  return { kind: "dir", name: node.name, children: [...dirs, ...files] };
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  dirs.sort(byName);
+  files.sort(byName);
+  return { kind: "dir", name: dirHandle.name, children: [...dirs, ...files] };
 }
 
 function renderTree(root, folderName) {
@@ -127,6 +119,12 @@ function renderTree(root, folderName) {
   els.tocList.innerHTML = "";
   tocEntries = [];
   activeFileEl = null;
+  currentFile = null;
+  els.editor.value = "";
+  setDirty(false);
+  setEditing(false);
+  els.editToggle.disabled = true;
+  els.reloadBtn.disabled = true;
 
   if (root.children.length === 0) {
     const li = document.createElement("li");
@@ -170,25 +168,114 @@ async function openFile(node, liEl) {
   if (activeFileEl) activeFileEl.classList.remove("active");
   liEl.classList.add("active");
   activeFileEl = liEl;
+  currentFile = node;
+  els.editToggle.disabled = false;
+  els.reloadBtn.disabled = false;
 
   try {
-    const text = await node.file.text();
-    const dirtyHtml = marked.parse(text);
-    const cleanHtml = DOMPurify.sanitize(dirtyHtml);
-    els.content.innerHTML = cleanHtml;
-    els.content.querySelectorAll("pre code").forEach((block) => {
-      hljs.highlightElement(block);
-    });
-    buildToc();
+    const text = await readFile(node.handle);
+    els.editor.value = text;
+    renderMarkdown(text);
+    setDirty(false);
     els.reader.scrollTop = 0;
   } catch (err) {
-    console.error("MD File Browser: failed to read file", err);
+    console.error("[MDFB] failed to read file", err);
     els.content.innerHTML = "";
     const p = document.createElement("p");
     p.className = "reader-error";
     p.textContent = "Could not read file: " + err.message;
     els.content.appendChild(p);
-    buildToc();
+    els.tocList.innerHTML = "";
+    tocEntries = [];
+  }
+}
+
+async function readFile(handle) {
+  const file = await handle.getFile();
+  return file.text();
+}
+
+function renderMarkdown(text) {
+  const cleanHtml = DOMPurify.sanitize(marked.parse(text));
+  els.content.innerHTML = cleanHtml;
+  els.content.querySelectorAll("pre code").forEach((block) => hljs.highlightElement(block));
+  buildToc();
+}
+
+/* ----- Edit / Save / Reload ----- */
+function setEditing(on) {
+  editing = on;
+  document.body.classList.toggle("editing", on);
+  els.editorPane.hidden = !on;
+  els.saveBtn.hidden = !on;
+  els.editToggle.textContent = on ? "Done" : "Edit";
+  els.editToggle.classList.toggle("active", on);
+  if (on) els.editor.focus();
+}
+
+function setDirty(on) {
+  dirty = on;
+  els.saveBtn.disabled = !on;
+  els.saveStatus.textContent = on ? "Unsaved changes" : "";
+}
+
+els.editToggle.addEventListener("click", () => {
+  if (!currentFile) return;
+  setEditing(!editing);
+});
+
+let renderTimer = null;
+els.editor.addEventListener("input", () => {
+  setDirty(true);
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(() => renderMarkdown(els.editor.value), 200);
+});
+
+els.editor.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "s") {
+    e.preventDefault();
+    saveFile();
+  }
+});
+
+els.saveBtn.addEventListener("click", saveFile);
+
+async function saveFile() {
+  if (!currentFile || !dirty) return;
+  els.saveStatus.textContent = "Saving…";
+  try {
+    const handle = currentFile.handle;
+    if (handle.queryPermission) {
+      let perm = await handle.queryPermission({ mode: "readwrite" });
+      if (perm !== "granted") perm = await handle.requestPermission({ mode: "readwrite" });
+      if (perm !== "granted") throw new Error("write permission denied");
+    }
+    const writable = await handle.createWritable();
+    await writable.write(els.editor.value);
+    await writable.close();
+    setDirty(false);
+    els.saveStatus.textContent = "Saved";
+    setTimeout(() => { if (!dirty) els.saveStatus.textContent = ""; }, 1500);
+  } catch (err) {
+    console.error("[MDFB] save failed", err);
+    els.saveStatus.textContent = "Save failed: " + err.message;
+  }
+}
+
+els.reloadBtn.addEventListener("click", reloadFile);
+
+async function reloadFile() {
+  if (!currentFile) return;
+  try {
+    const text = await readFile(currentFile.handle);
+    els.editor.value = text;
+    renderMarkdown(text);
+    setDirty(false);
+    els.saveStatus.textContent = "Reloaded";
+    setTimeout(() => { if (!dirty) els.saveStatus.textContent = ""; }, 1500);
+  } catch (err) {
+    console.error("[MDFB] reload failed", err);
+    els.saveStatus.textContent = "Reload failed: " + err.message;
   }
 }
 
