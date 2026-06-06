@@ -20,6 +20,10 @@ const els = {
   saveStatus: document.getElementById("save-status"),
   editorPane: document.getElementById("editor-pane"),
   editor: document.getElementById("editor"),
+  gutter: document.getElementById("gutter"),
+  editorFilename: document.getElementById("editor-filename"),
+  resizer: document.getElementById("resizer"),
+  stack: document.querySelector(".stack"),
 };
 
 let activeFileEl = null;
@@ -175,6 +179,8 @@ async function openFile(node, liEl) {
   try {
     const text = await readFile(node.handle);
     els.editor.value = text;
+    els.editorFilename.textContent = node.name;
+    updateGutter();
     renderMarkdown(text);
     setDirty(false);
     els.reader.scrollTop = 0;
@@ -207,11 +213,28 @@ function setEditing(on) {
   editing = on;
   document.body.classList.toggle("editing", on);
   els.editorPane.hidden = !on;
+  els.resizer.hidden = !on;
   els.saveBtn.hidden = !on;
   els.editToggle.textContent = on ? "Done" : "Edit";
   els.editToggle.classList.toggle("active", on);
-  if (on) els.editor.focus();
+  if (on) {
+    updateGutter();
+    els.editor.focus();
+  } else {
+    els.reader.style.flex = "";
+    els.editorPane.style.flex = "";
+  }
 }
+
+function updateGutter() {
+  const lines = els.editor.value.split("\n").length;
+  let out = "";
+  for (let i = 1; i <= lines; i++) out += i + "\n";
+  els.gutter.textContent = out;
+  els.gutter.scrollTop = els.editor.scrollTop;
+}
+
+els.editor.addEventListener("scroll", () => { els.gutter.scrollTop = els.editor.scrollTop; });
 
 function setDirty(on) {
   dirty = on;
@@ -227,8 +250,30 @@ els.editToggle.addEventListener("click", () => {
 let renderTimer = null;
 els.editor.addEventListener("input", () => {
   setDirty(true);
+  updateGutter();
   clearTimeout(renderTimer);
   renderTimer = setTimeout(() => renderMarkdown(els.editor.value), 200);
+});
+
+/* Drag the divider to resize preview vs editor height */
+els.resizer.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  els.resizer.setPointerCapture(e.pointerId);
+  const move = (ev) => {
+    const rect = els.stack.getBoundingClientRect();
+    let top = ev.clientY - rect.top;
+    const min = 80;
+    top = Math.max(min, Math.min(rect.height - min, top));
+    els.reader.style.flex = "0 0 " + top + "px";
+    els.editorPane.style.flex = "1 1 auto";
+  };
+  const up = (ev) => {
+    els.resizer.releasePointerCapture(e.pointerId);
+    els.resizer.removeEventListener("pointermove", move);
+    els.resizer.removeEventListener("pointerup", up);
+  };
+  els.resizer.addEventListener("pointermove", move);
+  els.resizer.addEventListener("pointerup", up);
 });
 
 els.editor.addEventListener("keydown", (e) => {
@@ -269,6 +314,7 @@ async function reloadFile() {
   try {
     const text = await readFile(currentFile.handle);
     els.editor.value = text;
+    updateGutter();
     renderMarkdown(text);
     setDirty(false);
     els.saveStatus.textContent = "Reloaded";

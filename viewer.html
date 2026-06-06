@@ -45,8 +45,16 @@
             <p class="placeholder">Select a file from the left to read it.</p>
           </div>
         </main>
+        <div id="resizer" class="resizer" hidden></div>
         <div id="editor-pane" class="editor-pane" hidden>
-          <textarea id="editor" class="editor" spellcheck="false" placeholder="Markdown source…"></textarea>
+          <div class="editor-header">
+            <span class="editor-dot"></span><span class="editor-dot"></span><span class="editor-dot"></span>
+            <span id="editor-filename" class="editor-filename">source.md</span>
+          </div>
+          <div class="editor-body">
+            <pre id="gutter" class="gutter" aria-hidden="true"></pre>
+            <textarea id="editor" class="editor" spellcheck="false" wrap="off" placeholder="Markdown source…"></textarea>
+          </div>
         </div>
       </div>
     </section>

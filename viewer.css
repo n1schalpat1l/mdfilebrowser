@@ -18,6 +18,11 @@
   --active-fg: #ffffff;
   --error: #cf222e;
   --placeholder: #8c959f;
+  --editor-bg: #f6f8fa;
+  --editor-fg: #24292f;
+  --editor-header-bg: #eaeef2;
+  --editor-border: #d0d7de;
+  --editor-gutter-fg: #afb8c1;
 }
 
 [data-theme="dark"] {
@@ -36,6 +41,11 @@
   --active-fg: #ffffff;
   --error: #f85149;
   --placeholder: #6e7681;
+  --editor-bg: #0d1117;
+  --editor-fg: #e6edf3;
+  --editor-header-bg: #161b22;
+  --editor-border: #30363d;
+  --editor-gutter-fg: #6e7681;
 }
 
 html, body {
@@ -203,11 +213,75 @@ html, body {
 }
 body.editing .reader { flex: 0 0 50%; }
 
+/* Drag handle between preview and editor */
+.resizer {
+  flex: 0 0 6px;
+  cursor: row-resize;
+  background: var(--border);
+  position: relative;
+}
+.resizer::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 36px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--muted);
+  opacity: .5;
+}
+.resizer:hover { background: var(--accent); }
+
+/* Code editor look */
 .editor-pane {
   flex: 0 0 50%;
   min-height: 0;
   display: flex;
-  border-top: 2px solid var(--border);
+  flex-direction: column;
+  background: var(--editor-bg);
+}
+.editor-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--editor-header-bg);
+  border-bottom: 1px solid var(--editor-border);
+  font-size: 12px;
+  color: var(--muted);
+  user-select: none;
+}
+.editor-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--editor-border);
+}
+.editor-filename {
+  margin-left: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.editor-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+.gutter {
+  margin: 0;
+  padding: 12px 8px 12px 12px;
+  text-align: right;
+  color: var(--editor-gutter-fg);
+  background: var(--editor-bg);
+  border-right: 1px solid var(--editor-border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow: hidden;
+  user-select: none;
+  white-space: pre;
 }
 .editor {
   flex: 1;
@@ -215,13 +289,16 @@ body.editing .reader { flex: 0 0 50%; }
   resize: none;
   border: none;
   outline: none;
-  padding: 16px 24px;
+  margin: 0;
+  padding: 12px 16px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 13px;
   line-height: 1.6;
-  color: var(--fg);
-  background: var(--bg);
+  color: var(--editor-fg);
+  background: var(--editor-bg);
   tab-size: 4;
+  white-space: pre;
+  overflow: auto;
 }
 .reader-content {
   max-width: 820px;
