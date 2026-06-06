@@ -39,3 +39,8 @@ Chrome extension to browse and view local Markdown files from a folder on your M
 | `viewer.html` / `viewer.css` | Full-page UI (sidebar + reader) |
 | `viewer.js` | Folder walk, tree, render pipeline |
 | `lib/` | Vendored marked, highlight.js, DOMPurify |
+
+## License
+
+MIT — see [LICENSE](LICENSE). Vendored libraries in `lib/` retain their own
+licenses (marked: MIT, highlight.js: BSD-3-Clause, DOMPurify: Apache-2.0 / MPL-2.0).
