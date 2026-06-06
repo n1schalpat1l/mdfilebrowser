@@ -23,18 +23,27 @@ els.changeFolder.addEventListener("click", () => els.dirInput.click());
 els.dirInput.addEventListener("change", () => {
   const files = [...els.dirInput.files];
   els.dirInput.value = ""; // allow re-picking the same folder
-  if (files.length === 0) return; // picker cancelled
+  console.log("[MDFB] change fired, files:", files.length,
+    "sample path:", files[0] && files[0].webkitRelativePath,
+    "sample name:", files[0] && files[0].name);
+  if (files.length === 0) {
+    showStartError("Picker returned no files. On macOS pick a folder and click Upload.");
+    return;
+  }
   try {
     handleFiles(files);
   } catch (err) {
-    console.error("MD File Browser: failed to build tree", err);
+    console.error("[MDFB] failed to build tree", err);
     showStartError("Could not read folder: " + err.message);
   }
 });
 
 function handleFiles(files) {
   const mdFiles = files.filter((f) => MD_EXT.test(f.name));
-  const rootName = (files[0].webkitRelativePath.split("/")[0]) || "Folder";
+  console.log("[MDFB] markdown files matched:", mdFiles.length,
+    mdFiles.slice(0, 5).map((f) => f.webkitRelativePath || f.name));
+  const firstPath = files[0].webkitRelativePath || "";
+  const rootName = firstPath.split("/")[0] || "Folder";
   const tree = buildTree(mdFiles);
   renderTree(tree, rootName);
 }
@@ -45,8 +54,9 @@ function buildTree(mdFiles) {
   const root = { kind: "dir", name: "", dirs: new Map(), files: [] };
 
   for (const file of mdFiles) {
-    const parts = file.webkitRelativePath.split("/").slice(1); // drop root segment
-    const fileName = parts.pop();
+    const rel = file.webkitRelativePath || file.name;
+    const parts = rel.split("/").slice(1); // drop root segment
+    const fileName = parts.pop() || file.name;
     let node = root;
     for (const seg of parts) {
       if (!node.dirs.has(seg)) {
