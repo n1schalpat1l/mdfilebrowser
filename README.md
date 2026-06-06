@@ -24,8 +24,8 @@ Chrome extension to browse and view local Markdown files from a folder on your M
 
 ## Notes
 
-- Requires the File System Access API (`showDirectoryPicker`), available in Chromium browsers. Firefox and Safari are not supported.
-- Read-only viewer. No editing, search, or themes.
+- Folder access uses a `webkitdirectory` file input (the native folder picker). Read-only.
+- No editing, search, or themes.
 
 ## Structure
 
