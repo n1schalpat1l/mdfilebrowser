@@ -11,7 +11,10 @@ const els = {
   folderName: document.getElementById("folder-name"),
   changeFolder: document.getElementById("change-folder"),
   tree: document.getElementById("file-tree"),
+  search: document.getElementById("file-search"),
   content: document.getElementById("reader-content"),
+  reader: document.querySelector(".reader"),
+  tocList: document.getElementById("toc-list"),
 };
 
 let activeFileEl = null;
@@ -56,6 +59,7 @@ function toggleTheme() {
 
 els.browseBtn.addEventListener("click", () => els.dirInput.click());
 els.changeFolder.addEventListener("click", () => els.dirInput.click());
+els.search.addEventListener("input", () => filterTree(els.search.value.trim().toLowerCase()));
 els.dirInput.addEventListener("change", () => {
   const files = [...els.dirInput.files];
   els.dirInput.value = ""; // allow re-picking the same folder
@@ -118,7 +122,10 @@ function renderTree(root, folderName) {
   els.folderName.textContent = folderName;
   els.folderName.title = folderName;
   els.tree.innerHTML = "";
+  els.search.value = "";
   els.content.innerHTML = '<p class="placeholder">Select a file from the left to read it.</p>';
+  els.tocList.innerHTML = "";
+  tocEntries = [];
   activeFileEl = null;
 
   if (root.children.length === 0) {
@@ -172,8 +179,8 @@ async function openFile(node, liEl) {
     els.content.querySelectorAll("pre code").forEach((block) => {
       hljs.highlightElement(block);
     });
-    els.reader = els.content.parentElement;
-    if (els.reader) els.reader.scrollTop = 0;
+    buildToc();
+    els.reader.scrollTop = 0;
   } catch (err) {
     console.error("MD File Browser: failed to read file", err);
     els.content.innerHTML = "";
@@ -181,7 +188,94 @@ async function openFile(node, liEl) {
     p.className = "reader-error";
     p.textContent = "Could not read file: " + err.message;
     els.content.appendChild(p);
+    buildToc();
   }
+}
+
+/* ----- Table of contents ----- */
+let tocEntries = [];
+
+function slugify(text) {
+  return text.toLowerCase().trim()
+    .replace(/[^\w\s-]/g, "")
+    .replace(/\s+/g, "-");
+}
+
+function buildToc() {
+  els.tocList.innerHTML = "";
+  tocEntries = [];
+  const heads = [...els.content.querySelectorAll("h1, h2, h3")];
+
+  if (heads.length === 0) {
+    const li = document.createElement("li");
+    li.className = "toc-empty";
+    li.textContent = "No headings";
+    els.tocList.appendChild(li);
+    return;
+  }
+
+  const used = new Set();
+  heads.forEach((h, i) => {
+    let id = h.id || slugify(h.textContent) || "section-" + i;
+    let base = id, n = 1;
+    while (used.has(id)) id = base + "-" + n++;
+    used.add(id);
+    h.id = id;
+
+    const lvl = Number(h.tagName[1]);
+    const li = document.createElement("li");
+    const a = document.createElement("a");
+    a.className = "toc-link lvl-" + lvl;
+    a.textContent = h.textContent;
+    a.href = "#" + id;
+    a.title = h.textContent;
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      h.scrollIntoView({ behavior: "smooth", block: "start" });
+      setActiveTocLink(a);
+    });
+    li.appendChild(a);
+    els.tocList.appendChild(li);
+    tocEntries.push({ h, link: a });
+  });
+}
+
+function setActiveTocLink(link) {
+  els.tocList.querySelectorAll(".toc-link").forEach((l) => {
+    l.classList.toggle("active", l === link);
+  });
+}
+
+function onReaderScroll() {
+  if (tocEntries.length === 0) return;
+  const top = els.reader.getBoundingClientRect().top;
+  let active = tocEntries[0];
+  for (const e of tocEntries) {
+    if (e.h.getBoundingClientRect().top - top <= 8) active = e;
+    else break;
+  }
+  setActiveTocLink(active.link);
+}
+
+els.reader.addEventListener("scroll", onReaderScroll, { passive: true });
+
+function filterTree(q) {
+  const filterNode = (li) => {
+    if (li.classList.contains("tree-file")) {
+      const match = !q || li.textContent.toLowerCase().includes(q);
+      li.hidden = !match;
+      return match;
+    }
+    const childrenUl = li.querySelector(":scope > .tree-children");
+    let any = false;
+    childrenUl.querySelectorAll(":scope > li").forEach((c) => {
+      if (filterNode(c)) any = true;
+    });
+    li.hidden = !any;
+    if (q) childrenUl.classList.toggle("collapsed", !any); // auto-expand matches
+    return any;
+  };
+  els.tree.querySelectorAll(":scope > li").forEach(filterNode);
 }
 
 function showStartError(msg) {

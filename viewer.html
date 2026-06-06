@@ -28,6 +28,9 @@
         <button id="theme-toggle" class="icon-btn" title="Toggle dark mode">🌙</button>
         <button id="change-folder" class="change-btn" title="Pick another folder">Change</button>
       </div>
+      <div class="search-wrap">
+        <input id="file-search" class="file-search" type="search" placeholder="Filter files…" autocomplete="off">
+      </div>
       <ul id="file-tree" class="file-tree"></ul>
     </aside>
     <main class="reader">
@@ -35,6 +38,10 @@
         <p class="placeholder">Select a file from the left to read it.</p>
       </div>
     </main>
+    <nav id="toc" class="toc">
+      <div class="toc-title">On this page</div>
+      <ul id="toc-list" class="toc-list"></ul>
+    </nav>
   </div>
 
   <script src="lib/marked.min.js"></script>
