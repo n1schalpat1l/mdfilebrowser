@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MD File Browser</title>
+  <link rel="stylesheet" href="lib/highlight-github.min.css">
+  <link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+  <div id="start" class="start-screen">
+    <div class="start-card">
+      <h1>MD File Browser</h1>
+      <p>Pick a folder to browse its Markdown files.</p>
+      <button id="browse-btn" class="browse-btn">Browse Files</button>
+      <p id="start-error" class="start-error" hidden></p>
+    </div>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <span id="folder-name" class="folder-name"></span>
+        <button id="change-folder" class="change-btn" title="Pick another folder">Change</button>
+      </div>
+      <ul id="file-tree" class="file-tree"></ul>
+    </aside>
+    <main class="reader">
+      <div id="reader-content" class="reader-content markdown-body">
+        <p class="placeholder">Select a file from the left to read it.</p>
+      </div>
+    </main>
+  </div>
+
+  <script src="lib/marked.min.js"></script>
+  <script src="lib/purify.min.js"></script>
+  <script src="lib/highlight.min.js"></script>
+  <script src="viewer.js"></script>
+</body>
+</html>
