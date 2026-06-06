@@ -18,6 +18,42 @@ let activeFileEl = null;
 
 marked.setOptions({ gfm: true, breaks: false });
 
+/* ----- Theme ----- */
+const THEME_KEY = "mdfb-theme";
+const hljsLight = document.getElementById("hljs-light");
+const hljsDark = document.getElementById("hljs-dark");
+
+function applyTheme(theme) {
+  const dark = theme === "dark";
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  hljsLight.disabled = dark;
+  hljsDark.disabled = !dark;
+  const label = dark ? "☀️" : "🌙"; // sun / moon
+  const startLabel = dark ? "Light mode" : "Dark mode";
+  const tt = document.getElementById("theme-toggle");
+  const tts = document.getElementById("theme-toggle-start");
+  if (tt) tt.textContent = label;
+  if (tts) tts.textContent = startLabel;
+}
+
+function currentTheme() {
+  return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+}
+
+function toggleTheme() {
+  const next = currentTheme() === "dark" ? "light" : "dark";
+  localStorage.setItem(THEME_KEY, next);
+  applyTheme(next);
+}
+
+(function initTheme() {
+  const saved = localStorage.getItem(THEME_KEY);
+  const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  applyTheme(saved || (prefersDark ? "dark" : "light"));
+  document.getElementById("theme-toggle").addEventListener("click", toggleTheme);
+  document.getElementById("theme-toggle-start").addEventListener("click", toggleTheme);
+})();
+
 els.browseBtn.addEventListener("click", () => els.dirInput.click());
 els.changeFolder.addEventListener("click", () => els.dirInput.click());
 els.dirInput.addEventListener("change", () => {

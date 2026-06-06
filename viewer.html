@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <title>MD File Browser</title>
-  <link rel="stylesheet" href="lib/highlight-github.min.css">
+  <link rel="stylesheet" href="lib/highlight-github.min.css" id="hljs-light">
+  <link rel="stylesheet" href="lib/highlight-github-dark.min.css" id="hljs-dark" disabled>
   <link rel="stylesheet" href="viewer.css">
 </head>
 <body>
@@ -14,6 +15,9 @@
       <button id="browse-btn" class="browse-btn">Browse Files</button>
       <p id="start-error" class="start-error" hidden></p>
       <input id="dir-input" type="file" webkitdirectory multiple hidden>
+      <div class="start-theme">
+        <button id="theme-toggle-start" class="icon-btn" title="Toggle dark mode">Dark mode</button>
+      </div>
     </div>
   </div>
 
@@ -21,6 +25,7 @@
     <aside class="sidebar">
       <div class="sidebar-header">
         <span id="folder-name" class="folder-name"></span>
+        <button id="theme-toggle" class="icon-btn" title="Toggle dark mode">🌙</button>
         <button id="change-folder" class="change-btn" title="Pick another folder">Change</button>
       </div>
       <ul id="file-tree" class="file-tree"></ul>
