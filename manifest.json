@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "MD File Browser",
   "version": "1.0.0",
-  "description": "Browse and view local Markdown files from a folder on your Mac.",
+  "description": "Browse, search, and edit local Markdown files — folder tree, table of contents, live preview, dark mode. Fully offline.",
   "action": {
     "default_title": "Open MD File Browser"
   },
